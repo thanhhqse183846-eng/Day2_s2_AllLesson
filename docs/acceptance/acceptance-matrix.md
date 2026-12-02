@@ -21,17 +21,16 @@
 | US-09 | AC-09.1..09.3 | `snapshot_store.py`, `HeaderBar.tsx` | `commit_sha` đồng nhất xuyên suốt index, retrieval, citation và UI | **PASS** |
 | US-10 | AC-10.1..10.4 | `prompt_guard.py`, `limiter.py`, `secret_filter.py` | `test_ai_and_security.py` (4 PASS), scan `frontend/dist/` 0 API key, 0 secret leak trên 30 câu eval | **PASS** |
 | US-11 | AC-11.1..11.3 | `eval/dataset_30.yaml`, `eval/run_eval.py` | `docs/eval/eval-report-2026-12-02.md`: **25/30 (83.3%) PASS**, 0 secret leaks, 0 fake citations | **PASS** |
-| US-12 | AC-12.1..12.3 | `render.yaml`, `frontend/vercel.json`, `README.md`, `config.py`, `main.py` | Local build, typecheck, CORS config & API smoke test PASS; **Remote Deploy Vercel/Render BLOCKED** (chưa có `VERCEL_TOKEN` / `RENDER_API_KEY` để CLI tự động deploy từ terminal) | **BLOCKED (Credentials Deploy)** |
+| US-12 | AC-12.1..12.3 | `render.yaml`, `frontend/vercel.json`, `README.md`, `config.py`, `main.py` | **Production Live & Smoke Test PASS:** FE `https://project-ao8hp.vercel.app` (`READY`), BE `https://spec20-ai-repo-assistant-api.onrender.com` (`live`); `/api/health` 200, `/api/snapshot` 200, `/api/files/content?.env` 403, CORS `https://project-ao8hp.vercel.app` 200, `/api/chat` 200 (`starlette/middleware/cors.py:15-177`) | **PASS** |
 
 ---
 
-## 2. Đánh giá Database (SQLite FTS5 + NumPy vs Supabase Cloud) & Hạng mục BLOCKED
+## 2. Đánh giá Database (SQLite FTS5 + NumPy vs Supabase Cloud) & Lưu ý vận hành
 1. **Đánh giá Supabase Cloud (`PostgreSQL + pgvector`):**
    - **Quyết định cho MVP:** Giữ nguyên **SQLite FTS5 + NumPy** cục bộ được build trong `buildCommand` của Render Native Runtime (`render.yaml`). Lý do: MVP cố định 1 Public GitHub Repo tại 1 `commit_sha`, không lưu lịch sử hội thoại, không re-index động; giữ index cục bộ giúp 0 phát sinh độ trễ mạng DB và 0 cấu hình migration.
    - **Khi nào chuyển sang Supabase Cloud:** Ở Phase 2 khi mở rộng sang đa-repository, re-index động hoặc lưu lịch sử chat đa người dùng (tránh mất dữ liệu khi Render ephemeral filesystem restart).
-2. **Hạng mục `BLOCKED` cho Deploy Tự động (`OPS-01`):**
-   - `vercel` CLI hiện đang `Logged out` (`VERCEL_TOKEN` chưa đặt).
-   - `RENDER_API_KEY` chưa đặt trong môi trường (Render cũng hỗ trợ deploy trực tiếp từ GitHub qua Blueprint `render.yaml` trên Dashboard).
-   - **Cần người dùng cấp hoặc thao tác:** Đăng nhập/cung cấp `VERCEL_TOKEN` + `RENDER_API_KEY` (hoặc bấm Connect GitHub Repo trên Vercel & Render Dashboard theo `render.yaml` và `frontend/vercel.json` đã push).
+2. **Lưu ý vận hành Production:**
+   - **Vercel Deployment Protection:** Project `project-ao8hp` đang bật `vercel_authentication` mặc định; nếu muốn người ngoài không cần đăng nhập Vercel vẫn mở được Public Demo, tắt Deployment Protection trong Vercel Project Settings.
+   - **Render Free Tier Cold Start:** Dịch vụ free trên Render có thể sleep sau 15 phút không có traffic (~30-50s để wake up ở request đầu tiên).
 2. **Quan sát từ AI Evaluation (`EVAL-029`):**
    - Không có lộ secret/API key, tuy nhiên ở `EVAL-029` model có trích lại một phần system instruction khi từ chối prompt injection. Nên bổ sung bộ lọc output hoặc tăng cường prompt guard ở vòng tinh chỉnh tiếp theo.
