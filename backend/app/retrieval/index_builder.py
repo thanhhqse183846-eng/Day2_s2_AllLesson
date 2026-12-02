@@ -2,6 +2,7 @@ from collections.abc import Callable
 import json
 from pathlib import Path
 import sqlite3
+import time
 import numpy as np
 from numpy.typing import NDArray
 
@@ -79,7 +80,7 @@ class IndexBuilder:
 
         if chunks:
             texts = [
-                f"File: {ch.file_path}\nSymbol: {ch.symbol or ''}\n{ch.content[:2000]}"
+                f"File: {ch.file_path}\nSymbol: {ch.symbol or ''}\n{ch.content[:800]}"
                 for ch in chunks
             ]
             vectors = self._embed_batched(texts)
@@ -95,9 +96,20 @@ class IndexBuilder:
             encoding="utf-8",
         )
 
-    def _embed_batched(self, texts: list[str], batch_size: int = 32) -> NDArray[np.float32]:
+    def _embed_batched(self, texts: list[str], batch_size: int = 25) -> NDArray[np.float32]:
         batches: list[NDArray[np.float32]] = []
         for i in range(0, len(texts), batch_size):
             batch = texts[i : i + batch_size]
-            batches.append(self.embed_fn(batch))
+            for attempt in range(8):
+                try:
+                    batches.append(self.embed_fn(batch))
+                    break
+                except Exception as exc:
+                    if "quota" in str(exc).lower() or "429" in str(exc).lower():
+                        if attempt < 7:
+                            time.sleep(62)
+                            continue
+                    raise
+            if i + batch_size < len(texts):
+                time.sleep(16)
         return np.vstack(batches).astype(np.float32)

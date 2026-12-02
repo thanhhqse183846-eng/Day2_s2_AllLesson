@@ -199,15 +199,16 @@ def parse_file_chunks(
 ) -> ParseOutput:
     """Parse Python/JS/TS statically with Tree-sitter; fall back to line windows for other files."""
     lines = content.splitlines()
-    lang_key = _get_language_key(rel_path, language) if parser_supported else None
+    is_test_file = rel_path.startswith("tests/") or "/tests/" in rel_path
+    lang_key = _get_language_key(rel_path, language) if (parser_supported and not is_test_file) else None
     if not lang_key or lang_key not in _LANGUAGES:
         return ParseOutput(
             rel_path=rel_path,
             language=language,
-            parser_supported=False,
+            parser_supported=False if not parser_supported else True,
             symbols=[],
             imports=[],
-            chunks=_fallback_line_chunks(rel_path, language, lines, commit_sha),
+            chunks=_fallback_line_chunks(rel_path, language, lines, commit_sha, window=250 if is_test_file else 80),
         )
 
     parser = Parser(_LANGUAGES[lang_key])

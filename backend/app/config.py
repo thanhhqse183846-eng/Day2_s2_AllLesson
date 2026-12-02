@@ -12,14 +12,14 @@ class Settings(BaseSettings):
     )
 
     gemini_api_key: str = ""
-    gemini_chat_model: str = "gemini-2.5-flash"
-    gemini_embedding_model: str = "text-embedding-004"
+    gemini_chat_model: str = "gemini-3.5-flash-lite"
+    gemini_embedding_model: str = "gemini-embedding-001"
 
     sample_repo_url: str = "https://github.com/encode/starlette.git"
     sample_branch: str = "main"
     sample_commit_sha: str = "f921737aae354097d45aa95d3fbad0c1b2af0447"
 
-    snapshot_base_dir: Path = Path("data/snapshots")
+    snapshot_base_dir: Path = Path(__file__).resolve().parent.parent / "data" / "snapshots"
     max_files: int = 500
     max_total_bytes: int = 20_971_520
     rate_limit_per_minute: int = 20
