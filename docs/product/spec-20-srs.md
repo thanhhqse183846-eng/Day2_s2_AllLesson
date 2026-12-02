@@ -107,9 +107,9 @@ Tuân thủ nguyên tắc thiết kế từ `open-sdlc-skills/architect/design.m
 | **Frontend** | React + Vite + TypeScript + Tailwind CSS | `strict: true`, validate response bằng Zod / OpenAPI types |
 | **Backend** | Python 3.11+ + FastAPI | Pydantic v2 cho mọi request/response schema; `mypy --strict` |
 | **Parser** | `tree-sitter` (Python, JS, TS) | Static AST parsing only — zero code execution |
-| **Storage & Search** | SQLite FTS5 + Local Vector Index (FAISS/NumPy) | Đóng gói theo `commit_sha` trong thư mục snapshot |
-| **LLM & Embedding** | Gemini API (mặc định) qua server-side SDK | Có interface adapter để chuyển đổi provider nếu cần |
-| **Packaging** | Docker (Backend) + Static Build (Frontend) | Biến môi trường tách biệt qua `.env` (không commit) |
+| **Storage & Search** | SQLite FTS5 + Local Vector Index (NumPy) | Đóng gói theo `commit_sha` trong `buildCommand` của Render Native Runtime. *(Đánh giá Supabase Cloud: chưa cần cho MVP 1 repo cố định không lưu chat DB; dùng khi mở rộng Phase 2 đa-repo/re-index động)* |
+| **LLM & Embedding** | Gemini API (`gemini-3.5-flash-lite`, `gemini-embedding-001`) | Có interface adapter để chuyển đổi provider nếu cần |
+| **Deployment (No-Docker)** | Vercel (Frontend SPA) + Render Native Python Runtime (Backend) | `frontend/vercel.json`, `render.yaml`; `GEMINI_API_KEY` đặt trên Render Env Vars, CORS `ALLOWED_ORIGIN_REGEX=https://.*\.vercel\.app` |
 
 ### 4.2. API Contracts tối thiểu (REST JSON)
 | Endpoint | Method | Mô tả | Output chính |

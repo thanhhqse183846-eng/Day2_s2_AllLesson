@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     max_total_bytes: int = 20_971_520
     rate_limit_per_minute: int = 20
     allowed_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+    allowed_origin_regex: str = r"https://.*\.vercel\.app"
 
     @property
     def cors_origins(self) -> list[str]:

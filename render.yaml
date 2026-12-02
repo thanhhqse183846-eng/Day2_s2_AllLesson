@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: spec20-ai-repo-assistant-api
+    runtime: python
+    rootDir: backend
+    plan: free
+    buildCommand: pip install --upgrade pip && pip install . && python -m app.ingestion.build_snapshot
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.10"
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: SAMPLE_REPO_URL
+        value: https://github.com/encode/starlette.git
+      - key: SAMPLE_BRANCH
+        value: main
+      - key: SAMPLE_COMMIT_SHA
+        value: f921737aae354097d45aa95d3fbad0c1b2af0447
+      - key: ALLOWED_ORIGINS
+        value: http://localhost:5173,http://127.0.0.1:5173
+      - key: ALLOWED_ORIGIN_REGEX
+        value: https://.*\.vercel\.app

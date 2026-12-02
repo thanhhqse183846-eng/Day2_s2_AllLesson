@@ -43,3 +43,24 @@ npm run dev
   ```bash
   .\.venv\Scripts\python.exe eval\run_eval.py
   ```
+
+## Triển khai Production (Không dùng Docker Desktop)
+
+### Backend — Render Native Python Runtime (`render.yaml`)
+- **Root Directory:** `backend`
+- **Build Command:** `pip install --upgrade pip && pip install . && python -m app.ingestion.build_snapshot`
+- **Start Command:** `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+- **Health Check:** `/api/health`
+- **Environment Variables:**
+  - `GEMINI_API_KEY`: API key Gemini (secret trên Render)
+  - `SAMPLE_REPO_URL`: `https://github.com/encode/starlette.git`
+  - `SAMPLE_BRANCH`: `main`
+  - `SAMPLE_COMMIT_SHA`: `f921737aae354097d45aa95d3fbad0c1b2af0447`
+  - `ALLOWED_ORIGIN_REGEX`: `https://.*\.vercel\.app`
+
+### Frontend — Vercel (`frontend/vercel.json`)
+- **Root Directory:** `frontend`
+- **Build Command:** `npm run build`
+- **Output Directory:** `dist`
+- **Environment Variables:**
+  - `VITE_API_BASE_URL`: URL dịch vụ Render Backend (ví dụ `https://spec20-ai-repo-assistant-api.onrender.com`)

@@ -324,21 +324,21 @@
 
 ---
 
-### Task 11: Đóng gói Docker, Triển khai Website & Nghiệm thu Đích (`OPS-01`)
-- **Mục tiêu:** Đóng gói Backend bằng `Dockerfile` (tích hợp sẵn bước build snapshot index ở build/startup), triển khai Backend lên Render/Railway/Fly.io và Frontend lên Vercel/Cloudflare Pages, chạy smoke test trên URL production thật và bàn giao hồ sơ nghiệm thu.
+### Task 11: Triển khai Native Runtime (Vercel + Render) & Nghiệm thu Đích (`OPS-01`)
+- **Mục tiêu:** Triển khai Frontend SPA lên **Vercel** (`frontend/vercel.json`) và Backend lên **Render Native Python Runtime** (`render.yaml`, không dùng Docker Desktop do giới hạn Virtualization), giữ nguyên SQLite FTS5 + NumPy build trong `buildCommand`, cấu hình CORS + Env Vars an toàn và chạy smoke test trên URL thật.
 - **AC ID:** `AC-12.1`, `AC-12.2`, `AC-12.3`
 - **Phụ thuộc:** Task 10
 - **Input / Output:**
-  - *Input:* Biến môi trường production (`GEMINI_API_KEY`, `SAMPLE_REPO_URL`, `SAMPLE_COMMIT_SHA`, `VITE_API_BASE_URL`).
-  - *Output:* Website Public Demo hoạt động tại URL đích, kèm README, hướng dẫn cấu hình và ma trận nghiệm thu `US → AC → Code → Test → Evidence`.
+  - *Input:* Biến môi trường production (`GEMINI_API_KEY`, `SAMPLE_REPO_URL`, `SAMPLE_COMMIT_SHA`, `ALLOWED_ORIGIN_REGEX` trên Render; `VITE_API_BASE_URL` trên Vercel).
+  - *Output:* Website Public Demo hoạt động tại URL Vercel + API Render, kèm README, đánh giá Supabase Cloud và ma trận nghiệm thu.
 - **Files:**
-  - Create: `backend/Dockerfile`, `README.md`, `docs/acceptance/acceptance-matrix.md`
+  - Create: `render.yaml`, `frontend/vercel.json`, `README.md`, `docs/acceptance/acceptance-matrix.md`
 - **Steps:**
-  - [ ] **Step 1:** Viết `backend/Dockerfile` (multi-stage, non-root user, build/verify snapshot index).
-  - [ ] **Step 2:** Kiểm tra chạy thử container local với `docker build` & `docker run`, xác nhận `/api/health` và `/api/snapshot` `ready: true`.
-  - [ ] **Step 3:** Deploy Backend và Frontend lên môi trường đích (dùng secret manager của nền tảng cho `GEMINI_API_KEY`).
-  - [ ] **Step 4:** Chạy E2E smoke test trỏ vào URL production thật: Snapshot → Explorer → AI Chat → Citation → Code Viewer.
-  - [ ] **Step 5:** Hoàn thiện `README.md` và `docs/acceptance/acceptance-matrix.md`, commit `docs: add deployment configuration and acceptance matrix`.
+  - [x] **Step 1:** Tạo `render.yaml` (Native Python 3.12, `buildCommand` cài dependencies + chạy `build_snapshot`, `startCommand` chạy `uvicorn`) và `frontend/vercel.json`.
+  - [x] **Step 2:** Bổ sung `ALLOWED_ORIGIN_REGEX` (`https://.*\.vercel\.app`) trong Backend CORS.
+  - [ ] **Step 3:** Push code lên GitHub, deploy Backend lên Render và Frontend lên Vercel (cần token/dashboard connect).
+  - [ ] **Step 4:** Chạy smoke test trỏ vào URL production thật: `/api/health` → `/api/snapshot` → Explorer → AI Chat → Citation → Code Viewer.
+  - [x] **Step 5:** Hoàn thiện `README.md` và `docs/acceptance/acceptance-matrix.md`.
 - **Bằng chứng:** URL triển khai thật, build log, smoke test log trên môi trường đích, ma trận nghiệm thu đầy đủ.
 - **Điều kiện chuyển nghiệm thu:** Website chạy ổn định tại URL đích, đáp ứng đầy đủ AC-01 đến AC-12 và danh sách giới hạn được ghi nhận minh bạch.
 

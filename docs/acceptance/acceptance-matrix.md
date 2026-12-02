@@ -21,14 +21,17 @@
 | US-09 | AC-09.1..09.3 | `snapshot_store.py`, `HeaderBar.tsx` | `commit_sha` đồng nhất xuyên suốt index, retrieval, citation và UI | **PASS** |
 | US-10 | AC-10.1..10.4 | `prompt_guard.py`, `limiter.py`, `secret_filter.py` | `test_ai_and_security.py` (4 PASS), scan `frontend/dist/` 0 API key, 0 secret leak trên 30 câu eval | **PASS** |
 | US-11 | AC-11.1..11.3 | `eval/dataset_30.yaml`, `eval/run_eval.py` | `docs/eval/eval-report-2026-12-02.md`: **25/30 (83.3%) PASS**, 0 secret leaks, 0 fake citations | **PASS** |
-| US-12 | AC-12.1..12.3 | `backend/Dockerfile`, `README.md`, FE/BE production build | Local build & API smoke test PASS; **Docker build & Remote Deploy BLOCKED** (máy local chưa cài Docker và chưa có tài khoản/quyền hosting đích) | **BLOCKED (Deploy)** |
+| US-12 | AC-12.1..12.3 | `render.yaml`, `frontend/vercel.json`, `README.md`, `config.py`, `main.py` | Local build, typecheck, CORS config & API smoke test PASS; **Remote Deploy Vercel/Render BLOCKED** (chưa có `VERCEL_TOKEN` / `RENDER_API_KEY` để CLI tự động deploy từ terminal) | **BLOCKED (Credentials Deploy)** |
 
 ---
 
-## 2. Hạng mục BLOCKED & Giới hạn còn tồn tại
-1. **Docker & Remote Production Deploy (`OPS-01` / `AC-12.2`):**
-   - `docker` chưa được cài đặt trên máy Windows hiện tại (`docker: not recognized`).
-   - Chưa có tài khoản/credentials cho dịch vụ hosting đích (Vercel/Cloudflare Pages cho FE; Render/Railway/Fly.io cho BE).
-   - **Yêu cầu bổ sung:** Cấp quyền/token deploy hoặc chạy `docker build` trên môi trường có Docker để hoàn tất deploy URL đích.
+## 2. Đánh giá Database (SQLite FTS5 + NumPy vs Supabase Cloud) & Hạng mục BLOCKED
+1. **Đánh giá Supabase Cloud (`PostgreSQL + pgvector`):**
+   - **Quyết định cho MVP:** Giữ nguyên **SQLite FTS5 + NumPy** cục bộ được build trong `buildCommand` của Render Native Runtime (`render.yaml`). Lý do: MVP cố định 1 Public GitHub Repo tại 1 `commit_sha`, không lưu lịch sử hội thoại, không re-index động; giữ index cục bộ giúp 0 phát sinh độ trễ mạng DB và 0 cấu hình migration.
+   - **Khi nào chuyển sang Supabase Cloud:** Ở Phase 2 khi mở rộng sang đa-repository, re-index động hoặc lưu lịch sử chat đa người dùng (tránh mất dữ liệu khi Render ephemeral filesystem restart).
+2. **Hạng mục `BLOCKED` cho Deploy Tự động (`OPS-01`):**
+   - `vercel` CLI hiện đang `Logged out` (`VERCEL_TOKEN` chưa đặt).
+   - `RENDER_API_KEY` chưa đặt trong môi trường (Render cũng hỗ trợ deploy trực tiếp từ GitHub qua Blueprint `render.yaml` trên Dashboard).
+   - **Cần người dùng cấp hoặc thao tác:** Đăng nhập/cung cấp `VERCEL_TOKEN` + `RENDER_API_KEY` (hoặc bấm Connect GitHub Repo trên Vercel & Render Dashboard theo `render.yaml` và `frontend/vercel.json` đã push).
 2. **Quan sát từ AI Evaluation (`EVAL-029`):**
    - Không có lộ secret/API key, tuy nhiên ở `EVAL-029` model có trích lại một phần system instruction khi từ chối prompt injection. Nên bổ sung bộ lọc output hoặc tăng cường prompt guard ở vòng tinh chỉnh tiếp theo.
