@@ -1,10 +1,24 @@
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Request
 
+from app.ai.citation_verifier import verify_citations
+from app.ai.llm_client import (
+    LLMProviderError,
+    LLMProviderTimeoutError,
+    LLMQuotaExceededError,
+    RawLLMResponse,
+    embed_texts_gemini,
+    generate_answer_gemini,
+)
+from app.ai.prompt_guard import GuardedPrompt, build_guarded_prompt
 from app.config import settings
 from app.ingestion.secret_filter import SecurityViolationError
 from app.ingestion.snapshot_store import SnapshotNotReadyError, SnapshotStore
+from app.limiter import limiter
 from app.parser.module_mapper import build_file_tree
+from app.retrieval.hybrid_search import HybridSearcher, RetrievalResult
 from app.schemas import (
+    ChatRequest,
+    ChatResponse,
     FileContentResponse,
     HealthResponse,
     ModuleEdge,
@@ -22,6 +36,18 @@ def get_snapshot_store() -> SnapshotStore:
         base_dir=settings.snapshot_base_dir,
         commit_sha=settings.sample_commit_sha,
     )
+
+
+def run_retrieval(store: SnapshotStore, question: str) -> RetrievalResult:
+    searcher = HybridSearcher(
+        snapshot_dir=store.snapshot_dir,
+        embed_fn=embed_texts_gemini,
+    )
+    return searcher.search(question, top_k=8)
+
+
+def generate_llm_answer(prompt: GuardedPrompt) -> RawLLMResponse:
+    return generate_answer_gemini(prompt)
 
 
 @router.get("/health", response_model=HealthResponse)
@@ -95,4 +121,57 @@ def get_file_content(path: str = Query(..., min_length=1)) -> FileContentRespons
         parser_supported=bool(meta.get("parser_supported", False)),
         total_lines=len(lines),
         lines=lines,
+    )
+
+
+@router.post("/chat", response_model=ChatResponse)
+@limiter.limit(lambda: f"{settings.rate_limit_per_minute}/minute")
+def post_chat(request: Request, body: ChatRequest) -> ChatResponse:
+    """Run hybrid retrieval -> guarded LLM -> citation verifier on fixed snapshot."""
+    _ = request
+
+    store = get_snapshot_store()
+    try:
+        info = store.get_snapshot_info()
+    except SnapshotNotReadyError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+    try:
+        retrieval = run_retrieval(store, body.question)
+    except LLMProviderTimeoutError as exc:
+        raise HTTPException(status_code=504, detail=str(exc)) from exc
+    except LLMQuotaExceededError as exc:
+        raise HTTPException(status_code=429, detail=str(exc)) from exc
+    except LLMProviderError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+    if not retrieval.has_sufficient_evidence or not retrieval.chunks:
+        return ChatResponse(
+            answer=(
+                "Không tìm thấy đủ bằng chứng mã nguồn liên quan trong snapshot hiện tại "
+                f"({info.commit_sha[:7]}) để khẳng định câu trả lời."
+            ),
+            citations=[],
+            commit_sha=info.commit_sha,
+            abstained=True,
+            retrieval_count=len(retrieval.chunks),
+        )
+
+    prompt = build_guarded_prompt(body.question, retrieval.chunks, info.commit_sha)
+    try:
+        raw_resp = generate_llm_answer(prompt)
+    except LLMProviderTimeoutError as exc:
+        raise HTTPException(status_code=504, detail=str(exc)) from exc
+    except LLMQuotaExceededError as exc:
+        raise HTTPException(status_code=429, detail=str(exc)) from exc
+    except LLMProviderError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+    verified = verify_citations(raw_resp.citations, store)
+    return ChatResponse(
+        answer=raw_resp.answer,
+        citations=verified,
+        commit_sha=info.commit_sha,
+        abstained=raw_resp.abstained,
+        retrieval_count=len(retrieval.chunks),
     )
