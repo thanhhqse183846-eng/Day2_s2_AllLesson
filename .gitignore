@@ -1,0 +1,25 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+
+# Node / Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# Environment & Secrets
+.env
+backend/.env
+frontend/.env
+*.pem
+*.key
+
+# Snapshot & Index Data
+backend/data/
+data/
+
+# Superpowers scratch
+.superpowers/
